@@ -5,7 +5,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import CONF_CONTROLLERS, DOMAIN
 from .coordinator import EpeverCoordinator
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
 
 async def async_setup_entry(hass, entry):
@@ -29,6 +29,7 @@ async def async_remove_config_entry_device(hass, entry, device):
     """Allow manual device-registry removal only if the slave is no longer configured."""
     controllers = entry.options.get(CONF_CONTROLLERS, entry.data[CONF_CONTROLLERS])
     configured = {(DOMAIN, f"{entry.entry_id}_slave_{int(c['slave'])}") for c in controllers}
+    configured.add((DOMAIN, f"{entry.entry_id}_total"))
     return not bool(device.identifiers & configured)
 
 

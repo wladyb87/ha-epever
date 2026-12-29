@@ -7,12 +7,21 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
+from homeassistant.helpers import selector
 
 from .const import (
     CONF_BAUDRATE, CONF_CONTROLLERS, CONF_PORT, CONF_TIMEOUT, CONTROLLER_NAMES,
     DEFAULT_BAUDRATE, DEFAULT_PORT, DEFAULT_TIMEOUT, DOMAIN,
 )
 from .modbus_rtu import ModbusError, SerialPortError, probe
+from .poller import normalize_slave_id
+
+
+def _slave_selector():
+    """Use a numeric text input rather than a range slider."""
+    return selector.NumberSelector(selector.NumberSelectorConfig(
+        min=1, max=247, step=1, mode=selector.NumberSelectorMode.BOX,
+    ))
 
 
 class EpeverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -27,6 +36,10 @@ class EpeverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             values.update(user_input)
             port = values[CONF_PORT].strip()
             name = values[CONF_NAME].strip()
+            try:
+                values["slave"] = normalize_slave_id(values["slave"])
+            except (TypeError, ValueError):
+                errors["slave"] = "invalid_slave"
             if not port:
                 errors[CONF_PORT] = "empty_port"
             if not name:
@@ -60,7 +73,7 @@ class EpeverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 [9600, 19200, 38400, 57600, 115200]
             ),
             vol.Required(CONF_TIMEOUT, default=values[CONF_TIMEOUT]): vol.All(vol.Coerce(int), vol.Range(min=1, max=10)),
-            vol.Required("slave", default=values["slave"]): vol.All(vol.Coerce(int), vol.Range(min=1, max=247)),
+            vol.Required("slave", default=values["slave"]): _slave_selector(),
             vol.Required(CONF_NAME, default=values[CONF_NAME]): str,
         })
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
@@ -83,30 +96,35 @@ class EpeverOptionsFlow(config_entries.OptionsFlow):
         errors = {}
         if user_input is not None:
             values.update(user_input)
-            slave = values["slave"]
-            updated = [c for c in current if int(c["slave"]) != slave]
-            if values["operation"] == "remove":
-                if slave not in used:
-                    errors["base"] = "unknown_slave"
-                elif not updated:
-                    errors["base"] = "last_controller"
+            try:
+                slave = normalize_slave_id(values["slave"])
+            except (TypeError, ValueError):
+                errors["slave"] = "invalid_slave"
             else:
-                name = values[CONF_NAME].strip()
-                if not name:
-                    errors[CONF_NAME] = "empty_name"
+                values["slave"] = slave
+                updated = [c for c in current if int(c["slave"]) != slave]
+                if values["operation"] == "remove":
+                    if slave not in used:
+                        errors["base"] = "unknown_slave"
+                    elif not updated:
+                        errors["base"] = "last_controller"
                 else:
-                    updated.append({"slave": slave, "name": name})
-            if not errors:
-                updated.sort(key=lambda c: int(c["slave"]))
-                return self.async_create_entry(title="", data={
-                    **self.config_entry.options, CONF_CONTROLLERS: updated
-                })
+                    name = values[CONF_NAME].strip()
+                    if not name:
+                        errors[CONF_NAME] = "empty_name"
+                    else:
+                        updated.append({"slave": slave, "name": name})
+                if not errors:
+                    updated.sort(key=lambda c: int(c["slave"]))
+                    return self.async_create_entry(title="", data={
+                        **self.config_entry.options, CONF_CONTROLLERS: updated
+                    })
         schema = vol.Schema({
             vol.Required("operation", default=values["operation"]): vol.In({
                 "add_update": "Aggiungi / aggiorna",
                 "remove": "Rimuovi",
             }),
-            vol.Required("slave", default=values["slave"]): vol.All(vol.Coerce(int), vol.Range(min=1, max=247)),
+            vol.Required("slave", default=values["slave"]): _slave_selector(),
             vol.Optional(CONF_NAME, default=values[CONF_NAME]): str,
         })
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors,

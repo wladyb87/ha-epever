@@ -10,10 +10,10 @@ DEFAULT_PORT = "/dev/ttyACM0"
 DEFAULT_BAUDRATE = 115200
 DEFAULT_TIMEOUT = 3
 MESSAGE_WAIT_SECONDS = 0.05
-DEFAULT_SCAN_INTERVAL = 30
+DEFAULT_SCAN_INTERVAL = 5
 CONTROLLER_NAMES = {1: "Parcheggio 1", 2: "Tettoia", 3: "Parcheggio 2", 4: "Prato"}
 
-PLATFORMS = ["sensor"]
+PLATFORMS = ["sensor", "binary_sensor"]
 
 # Register map copied from the user's working Home Assistant Modbus YAML.
 # Addresses are Modbus register addresses exactly as supplied.
@@ -87,6 +87,7 @@ SENSORS = (
         "scale": 0.01,
         "unit": "°C",
         "device_class": "temperature",
+        "scan_interval": 30,
     },
     {
         "key": "daily_energy",
@@ -156,4 +157,12 @@ SENSORS = (
         "unit": None,
         "device_class": None,
     },
+)
+
+
+# Source keys for the virtual device. All reuse existing coordinator data.
+AGGREGATE_KEYS = (
+    "charge_current", "pv_current", "charge_power", "pv_power",
+    "daily_energy", "monthly_energy", "yearly_energy", "total_energy",
+    "battery_voltage",
 )

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from math import fsum, isfinite
 from threading import Lock
 from time import monotonic
 
@@ -25,6 +26,36 @@ def battery_status(raw: int | None) -> str | None:
         0: "Normale", 1: "Sovratensione", 2: "Sottotensione",
         3: "Scarica eccessiva", 4: "Anomalia batteria",
     }.get(status, f"Stato sconosciuto ({status})")
+
+
+def normalize_slave_id(value) -> int:
+    """HA's number selector returns a numeric value; keep the ID integral."""
+    if isinstance(value, bool):
+        raise ValueError("Slave ID non valido")
+    number = float(value)
+    if not isfinite(number) or not number.is_integer() or not 1 <= number <= 247:
+        raise ValueError("Slave ID deve essere un intero da 1 a 247")
+    return int(number)
+
+
+def aggregate_reading(data, slaves, key: str) -> float | None:
+    """Sum a sensor across the configured slaves (mean for battery voltage).
+
+    A zero is a valid measurement. Missing/invalid values make this aggregate
+    unavailable, never a misleading partial sum. Does not read the serial bus.
+    """
+    if not slaves or data is None:
+        return None
+    values = []
+    for slave in slaves:
+        value = data.get(slave, {}).get(key)
+        if value is None or not isfinite(value):
+            return None
+        values.append(value)
+    result = fsum(values)
+    if key == "battery_voltage":
+        result /= len(values)
+    return round(result, 2)
 
 
 class EpeverPoller:
