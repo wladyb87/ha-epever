@@ -2,21 +2,20 @@
 
 Integrazione personalizzata indipendente per regolatori EPEVER Tracer AN collegati via USB/RS485. Solo lettura: non modifica parametri, tensioni o impostazioni del regolatore.
 
-**Versione 0.2.0 — prima versione di prova.** Test software locali inclusi; nessun collaudo ancora effettuato su Home Assistant OS o su hardware reale. Referente del repository: https://github.com/wladyb87/ha-epever
+**Versione 0.2.1.** La versione 0.2.0 è stata collaudata sul primo regolatore; questa modifica della visualizzazione è stata verificata con test software locali e resta da provare su Home Assistant. Referente del repository: https://github.com/wladyb87/ha-epever
 
-## Prima installazione tramite HACS
+## Prima installazione tramite Marketplace (Home Assistant 2026.11+)
 
-1. Pubblicare il contenuto di questo repository su GitHub mantenendo `custom_components/epever/` e `hacs.json` nella radice corretta.
-2. In GitHub creare una release/tag `v0.2.0` dal commit che contiene il codice (è possibile usare anche la versione del branch).
-3. In **HACS → menu ⋮ → Repository personalizzati** aggiungere `https://github.com/wladyb87/ha-epever` con categoria **Integration / Integrazione**. Cercare EPEVER e scaricarla.
-4. Prima di attivare il nuovo componente, salvare una copia della vecchia configurazione YAML e disabilitare il vecchio collegamento Modbus che usa la stessa porta RS485; non lasciare contemporaneamente due master. Se necessario, disabilitare anche i vecchi template EPEVER per evitare entità duplicate, mantenendo gli altri template. Non cancellare i file di backup.
-5. Riavviare **Home Assistant** (non occorre riavviare il mini PC). Aprire **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cercare EPEVER. Inserire i valori sotto indicati. Il setup prova a leggere il registro 12544 prima di accettare la configurazione.
+1. Aprire **Impostazioni → Marketplace → Aggiungi da link** e inserire `https://github.com/wladyb87/ha-epever`.
+2. Collegare GitHub quando richiesto e aggiungere come integrazione.
+3. Installare EPEVER. Prima di attivare il nuovo componente, salvare una copia della vecchia configurazione YAML e disabilitare il vecchio collegamento Modbus che usa la stessa porta RS485; non lasciare contemporaneamente due master. Disabilitare anche gli eventuali vecchi template EPEVER, mantenendo gli altri template.
+4. Aprire **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → EPEVER** se la configurazione non compare automaticamente. Riavviare Home Assistant soltanto se richiesto. Il setup prova a leggere il registro 12544 prima di accettare la configurazione.
 
-Se non è stato installato HACS, la pagina ufficiale è https://www.hacs.dev/docs/use/download/download/. Lo store delle app/add-on di Home Assistant è distinto da HACS e non installa questa integrazione come app.
+Su Home Assistant 2026.10 e precedenti è possibile utilizzare HACS: aggiungere lo stesso URL come repository personalizzato di tipo integrazione.
 
 ### Installazione manuale alternativa
 
-Copiare la sola cartella `custom_components/epever` nella directory `/config/custom_components/` di Home Assistant. Poi seguire i punti 4 e 5. HACS è consigliato per ricevere gli aggiornamenti.
+Copiare la sola cartella `custom_components/epever` nella directory `/config/custom_components/` di Home Assistant. Poi disabilitare il vecchio master Modbus e procedere con il riavvio di Home Assistant e con la configurazione. Il Marketplace è consigliato per ricevere gli aggiornamenti.
 
 ## Configurazione iniziale
 
@@ -45,7 +44,7 @@ Ogni ID deve essere univoco sulla stessa linea. I dispositivi condividono la por
 
 Se si usano porte RS485 separate, scegliere nuovamente **Aggiungi integrazione → EPEVER** per ogni porta. Anche slave con ID uguali su porte diverse hanno identificativi separati. Per spostare uno slave su un'altra porta, rimuoverlo prima dalle opzioni della vecchia connessione (se è l'unico, rimuovere tale connessione). Eventuali vecchie entità/dispositivi rimasti nel registro si possono eliminare manualmente. Ricreare una connessione produce nuovi identificativi.
 
-## Sensori (15 per regolatore)
+## Sensori (13 attivi + 2 diagnostici opzionali per regolatore)
 
 | Sensore | Registro | Lettura | Scala | Intervallo nominale |
 |---|---:|---|---:|---:|
@@ -60,16 +59,16 @@ Se si usano porte RS485 separate, scegliere nuovamente **Aggiungi integrazione �
 | Energia Mensile | 13070 | uint32, swap word | 0,01 | 300 s |
 | Energia Annuale | 13072 | uint32, swap word | 0,01 | 300 s |
 | Energia Totale | 13074 | uint32, swap word | 0,01 | 300 s |
-| Stato Batteria | 12800 | uint16 | 1 | 30 s |
-| Stato Carica | 12801 | uint16 | 1 | 30 s |
+| Stato Batteria Grezzo (diagnostica) | 12800 | uint16 | 1 | 30 s |
+| Stato Carica Grezzo (diagnostica) | 12801 | uint16 | 1 | 30 s |
 | Fase Ricarica | Da 12801 | (valore // 4) % 4 | — | 30 s |
-| Stato Batteria Decodificato | Da 12800 | valore % 16 | — | 30 s |
+| Stato Batteria | Da 12800 | valore % 16 | — | 30 s |
 
-Gli ultimi due sensori riproducono i template forniti e non richiedono ulteriori letture Modbus. Se lo stato di carica è assente, la fase indica "Non disponibile"; se lo stato batteria è assente, il sensore decodificato è non disponibile. I registri grezzi restano visibili. I valori fisici sono arrotondati a due decimali. I tempi dipendono anche dalla durata di lettura e dagli eventuali timeout.
+Gli ultimi due sensori riproducono i template forniti e non richiedono ulteriori letture Modbus. Se lo stato di carica è assente, la fase indica "Non disponibile"; se lo stato batteria è assente, il sensore decodificato è non disponibile. I due registri grezzi continuano a essere letti, ma le rispettive entità sono disabilitate per impostazione predefinita e si possono riattivare nelle impostazioni delle entità. La 0.2.1 disabilita una sola volta anche le due entità grezze già registrate nella 0.2.0, senza cancellarle. Se erano usate da automazioni, riattivarle o usare le entità interpretate. Gli ID delle entità non cambiano. I valori fisici sono arrotondati a due decimali. I tempi dipendono anche dalla durata di lettura e dagli eventuali timeout.
 
 ## Aggiornamenti futuri
 
-Per una nuova versione, aggiornare i file del medesimo repository, alzare il numero di versione in `custom_components/epever/manifest.json`, creare un nuovo tag/release e aggiornare tramite HACS. Gli identificativi sono stabili finché viene mantenuta la medesima voce di configurazione e gli Slave ID non cambiano. Un riavvio di Home Assistant carica il codice aggiornato.
+Per una nuova versione, aggiornare i file del medesimo repository, alzare il numero di versione in `custom_components/epever/manifest.json`, creare un nuovo tag/release e aggiornare tramite Marketplace (HACS nelle vecchie versioni di Home Assistant). Gli identificativi sono stabili finché viene mantenuta la medesima voce di configurazione e gli Slave ID non cambiano. Un riavvio di Home Assistant carica il codice aggiornato.
 
 Le vecchie entità YAML non sono le stesse entità registrate dalla nuova integrazione: verificare gli identificativi in dashboard e automazioni prima di abbandonare il backup.
 
