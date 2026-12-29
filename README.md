@@ -1,0 +1,78 @@
+# EPEVER per Home Assistant
+
+Integrazione personalizzata indipendente per regolatori EPEVER Tracer AN collegati via USB/RS485. Solo lettura: non modifica parametri, tensioni o impostazioni del regolatore.
+
+**Versione 0.2.0 — prima versione di prova.** Test software locali inclusi; nessun collaudo ancora effettuato su Home Assistant OS o su hardware reale. Referente del repository: https://github.com/wladyb87/ha-epever
+
+## Prima installazione tramite HACS
+
+1. Pubblicare il contenuto di questo repository su GitHub mantenendo `custom_components/epever/` e `hacs.json` nella radice corretta.
+2. In GitHub creare una release/tag `v0.2.0` dal commit che contiene il codice (è possibile usare anche la versione del branch).
+3. In **HACS → menu ⋮ → Repository personalizzati** aggiungere `https://github.com/wladyb87/ha-epever` con categoria **Integration / Integrazione**. Cercare EPEVER e scaricarla.
+4. Prima di attivare il nuovo componente, salvare una copia della vecchia configurazione YAML e disabilitare il vecchio collegamento Modbus che usa la stessa porta RS485; non lasciare contemporaneamente due master. Se necessario, disabilitare anche i vecchi template EPEVER per evitare entità duplicate, mantenendo gli altri template. Non cancellare i file di backup.
+5. Riavviare **Home Assistant** (non occorre riavviare il mini PC). Aprire **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cercare EPEVER. Inserire i valori sotto indicati. Il setup prova a leggere il registro 12544 prima di accettare la configurazione.
+
+Se non è stato installato HACS, la pagina ufficiale è https://www.hacs.dev/docs/use/download/download/. Lo store delle app/add-on di Home Assistant è distinto da HACS e non installa questa integrazione come app.
+
+### Installazione manuale alternativa
+
+Copiare la sola cartella `custom_components/epever` nella directory `/config/custom_components/` di Home Assistant. Poi seguire i punti 4 e 5. HACS è consigliato per ricevere gli aggiornamenti.
+
+## Configurazione iniziale
+
+| Campo | Valore |
+|---|---|
+| Porta | /dev/ttyACM0 |
+| Baudrate | 115200 |
+| Timeout | 3 s |
+| Slave ID | 1 |
+| Nome dispositivo | Parcheggio 1 |
+
+Il protocollo è Modbus RTU (lettura input register, funzione 04), 8 bit, nessuna parità, 1 stop bit; pausa minima 50 ms tra richieste. Se disponibile, per installazioni permanenti vale la pena usare il percorso stabile `/dev/serial/by-id/...` del proprio adattatore invece di `/dev/ttyACM0`.
+
+### Aggiungere i regolatori senza reinstallare
+
+Quando lo Slave 1 funziona, collegare lo Slave 2 fisicamente, poi aprire le **opzioni** dell'integrazione EPEVER (Configura) e selezionare **Aggiungi / aggiorna**. L'integrazione si ricarica automaticamente e crea le nuove entità. Ripetere per 3 e 4.
+
+| Slave ID | Nome |
+|---:|---|
+| 1 | Parcheggio 1 |
+| 2 | Tettoia |
+| 3 | Parcheggio 2 |
+| 4 | Prato |
+
+Ogni ID deve essere univoco sulla stessa linea. I dispositivi condividono la porta tramite un unico coordinatore che legge in sequenza. Non vengono interrogati gli slave che non sono stati aggiunti. Se uno slave non risponde, gli altri continuano a essere interrogati.
+
+Se si usano porte RS485 separate, scegliere nuovamente **Aggiungi integrazione → EPEVER** per ogni porta. Anche slave con ID uguali su porte diverse hanno identificativi separati. Per spostare uno slave su un'altra porta, rimuoverlo prima dalle opzioni della vecchia connessione (se è l'unico, rimuovere tale connessione). Eventuali vecchie entità/dispositivi rimasti nel registro si possono eliminare manualmente. Ricreare una connessione produce nuovi identificativi.
+
+## Sensori (15 per regolatore)
+
+| Sensore | Registro | Lettura | Scala | Intervallo nominale |
+|---|---:|---|---:|---:|
+| Tensione FV | 12544 | uint16 | 0,01 | 30 s |
+| Corrente FV | 12545 | uint16 | 0,01 | 30 s |
+| Potenza FV | 12546 | uint32, swap word | 0,01 | 30 s |
+| Corrente Carica | 12549 | uint16 | 0,01 | 30 s |
+| Potenza Carica | 12550 | uint32, swap word | 0,01 | 30 s |
+| Tensione Batteria | 13082 | uint16 | 0,01 | 30 s |
+| Temperatura Regolatore | 12561 | int16 | 0,01 | 30 s |
+| Energia Giornaliera | 13068 | uint32, swap word | 0,01 | 60 s |
+| Energia Mensile | 13070 | uint32, swap word | 0,01 | 300 s |
+| Energia Annuale | 13072 | uint32, swap word | 0,01 | 300 s |
+| Energia Totale | 13074 | uint32, swap word | 0,01 | 300 s |
+| Stato Batteria | 12800 | uint16 | 1 | 30 s |
+| Stato Carica | 12801 | uint16 | 1 | 30 s |
+| Fase Ricarica | Da 12801 | (valore // 4) % 4 | — | 30 s |
+| Stato Batteria Decodificato | Da 12800 | valore % 16 | — | 30 s |
+
+Gli ultimi due sensori riproducono i template forniti e non richiedono ulteriori letture Modbus. Se lo stato di carica è assente, la fase indica "Non disponibile"; se lo stato batteria è assente, il sensore decodificato è non disponibile. I registri grezzi restano visibili. I valori fisici sono arrotondati a due decimali. I tempi dipendono anche dalla durata di lettura e dagli eventuali timeout.
+
+## Aggiornamenti futuri
+
+Per una nuova versione, aggiornare i file del medesimo repository, alzare il numero di versione in `custom_components/epever/manifest.json`, creare un nuovo tag/release e aggiornare tramite HACS. Gli identificativi sono stabili finché viene mantenuta la medesima voce di configurazione e gli Slave ID non cambiano. Un riavvio di Home Assistant carica il codice aggiornato.
+
+Le vecchie entità YAML non sono le stesse entità registrate dalla nuova integrazione: verificare gli identificativi in dashboard e automazioni prima di abbandonare il backup.
+
+## Test locali
+
+Dalla radice del progetto: `python -m unittest discover -s tests -v`. Non occorrono Home Assistant, hardware o dipendenze esterne per i test della logica pura e delle risposte seriali simulate.
