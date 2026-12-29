@@ -10,7 +10,7 @@
   "requirements": [
     "pyserial==3.5"
   ],
-  "version": "0.2.0",
+  "version": "0.2.1",
   "issue_tracker": "https://github.com/wladyb87/ha-epever/issues",
   "integration_type": "hub"
 }

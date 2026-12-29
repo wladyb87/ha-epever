@@ -1,5 +1,6 @@
 """Physical and decoded sensor entities grouped by serial bus and slave ID."""
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -51,6 +52,12 @@ class EpeverBaseSensor(CoordinatorEntity, SensorEntity):
 class EpeverSensor(EpeverBaseSensor):
     def __init__(self, coordinator, bus_id, controller, spec):
         super().__init__(coordinator, bus_id, controller, spec["key"], spec["name"])
+        # Keep the raw registers for diagnostic use, but avoid duplicate
+        # active sensors in normal use. Reading takes place in the coordinator.
+        if spec["key"] in ("battery_status", "charging_status"):
+            self._attr_name = f"{spec['name']} Grezzo"
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+            self._attr_entity_registry_enabled_default = False
         self._attr_native_unit_of_measurement = spec["unit"]
         if spec["device_class"]:
             self._attr_device_class = DEVICE_CLASSES[spec["device_class"]]
@@ -69,7 +76,7 @@ class EpeverSensor(EpeverBaseSensor):
 
 class EpeverDecodedSensor(EpeverBaseSensor):
     def __init__(self, coordinator, bus_id, controller, key):
-        name = "Fase Ricarica" if key == "charge_phase" else "Stato Batteria Decodificato"
+        name = "Fase Ricarica" if key == "charge_phase" else "Stato Batteria"
         super().__init__(coordinator, bus_id, controller, key, name)
         self._attr_icon = "mdi:battery-charging" if key == "charge_phase" else "mdi:car-battery"
 
