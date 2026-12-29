@@ -17,7 +17,8 @@
       "serial_error": "Unable to open the serial port. Check its path and ensure it is not in use.",
       "cannot_connect": "Unable to read the controller. Check wiring, slave ID and baud rate.",
       "empty_port": "Enter the serial port path.",
-      "empty_name": "Enter a controller name."
+      "empty_name": "Enter a controller name.",
+      "invalid_slave": "Enter an integer slave ID from 1 to 247."
     },
     "abort": {
       "already_configured": "This port is already configured. Add controllers through the integration options."
@@ -38,7 +39,8 @@
     "error": {
       "unknown_slave": "This slave ID is not configured.",
       "last_controller": "Remove the integration to remove its last controller.",
-      "empty_name": "Enter a controller name."
+      "empty_name": "Enter a controller name.",
+      "invalid_slave": "Enter an integer slave ID from 1 to 247."
     }
   }
 }
