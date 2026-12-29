@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect the first EPEVER controller",
+        "description": "Configure one RS485 adapter. Add additional slave IDs on the same adapter via the integration options.",
+        "data": {
+          "port": "Serial port",
+          "baudrate": "Baud rate",
+          "timeout": "Timeout (seconds)",
+          "slave": "Slave ID",
+          "name": "Device name"
+        }
+      }
+    },
+    "error": {
+      "serial_error": "Unable to open the serial port. Check its path and ensure it is not in use.",
+      "cannot_connect": "Unable to read the controller. Check wiring, slave ID and baud rate.",
+      "empty_port": "Enter the serial port path.",
+      "empty_name": "Enter a controller name."
+    },
+    "abort": {
+      "already_configured": "This port is already configured. Add controllers through the integration options."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Manage EPEVER controllers",
+        "description": "Controllers: {existing}. Choose an operation and slave ID. Ignore the name when removing a controller.",
+        "data": {
+          "operation": "Operation",
+          "slave": "Slave ID",
+          "name": "Device name"
+        }
+      }
+    },
+    "error": {
+      "unknown_slave": "This slave ID is not configured.",
+      "last_controller": "Remove the integration to remove its last controller.",
+      "empty_name": "Enter a controller name."
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega il primo regolatore EPEVER",
+        "description": "Configura una porta RS485. Aggiungi gli altri Slave ID su questa stessa porta dalle opzioni dell'integrazione.",
+        "data": {
+          "port": "Porta seriale",
+          "baudrate": "Baudrate",
+          "timeout": "Timeout (secondi)",
+          "slave": "Slave ID",
+          "name": "Nome dispositivo"
+        }
+      }
+    },
+    "error": {
+      "serial_error": "Impossibile aprire la porta. Verifica il percorso e che altri componenti non la stiano utilizzando.",
+      "cannot_connect": "Il regolatore non risponde. Verifica collegamento, Slave ID e velocità.",
+      "empty_port": "Inserisci il percorso della porta seriale.",
+      "empty_name": "Inserisci il nome del regolatore."
+    },
+    "abort": {
+      "already_configured": "Questa porta è già configurata. Usa le opzioni per aggiungere un altro regolatore."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gestisci i regolatori EPEVER",
+        "description": "Regolatori: {existing}. Seleziona un'operazione e lo Slave ID. Per rimuovere un regolatore puoi ignorare il nome.",
+        "data": {
+          "operation": "Operazione",
+          "slave": "Slave ID",
+          "name": "Nome dispositivo"
+        }
+      }
+    },
+    "error": {
+      "unknown_slave": "Questo Slave ID non è configurato.",
+      "last_controller": "Non puoi rimuovere l'ultimo regolatore: rimuovi l'intera integrazione.",
+      "empty_name": "Inserisci il nome del regolatore."
+    }
+  }
+}
